@@ -167,9 +167,9 @@ body.copying *:hover {
 }
 
 .project > .content > .grid {
-  padding: var(--app-spacing);
   column-count: 2;
   column-gap: var(--app-spacing-large);
+  padding: var(--app-spacing);
 }
 
 .project > .content > .grid[data-columns="1"] {

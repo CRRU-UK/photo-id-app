@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { type ElectronApplication, expect, type Page, test } from "@playwright/test";
+import { type ElectronApplication, expect, test as it, type Page } from "@playwright/test";
 import { _electron as electron } from "playwright";
 
 import { EXISTING_DATA_RESPONSE } from "../src/constants";
@@ -18,9 +18,9 @@ let page: Page;
 let projectDir: string;
 let userDataDir: string;
 
-test.describe
+it.describe
   .serial("Project lifecycle", () => {
-    test.beforeAll(async () => {
+    it.beforeAll(async () => {
       projectDir = await fs.promises.mkdtemp(path.join(os.tmpdir(), "photo-id-e2e-"));
       userDataDir = await fs.promises.mkdtemp(path.join(os.tmpdir(), "photo-id-e2e-userdata-"));
 
@@ -57,7 +57,7 @@ test.describe
       await page.waitForLoadState("domcontentloaded");
     });
 
-    test.afterAll(async () => {
+    it.afterAll(async () => {
       if (process.platform === "linux") {
         try {
           /**
@@ -83,7 +83,7 @@ test.describe
 
     // ── Project creation ──────────────────────────────────────────────────────
 
-    test("creates a new project from a folder", async () => {
+    it("creates a new project from a folder", async () => {
       await expect(page.getByRole("heading", { name: "Photo ID" })).toBeVisible();
       await expect(page.getByRole("button", { name: "Start New Project" })).toBeVisible();
 
@@ -105,19 +105,19 @@ test.describe
 
     // ── Closing projects ──────────────────────────────────────────────────────
 
-    test("closes the project and returns to index", async () => {
+    it("closes the project and returns to index", async () => {
       await page.getByRole("button", { name: "Close project" }).click();
       await expect(page.getByRole("heading", { name: "Photo ID" })).toBeVisible();
     });
 
     // ── Opening a recent project ──────────────────────────────────────────────
 
-    test("shows the recent project on the index screen", async () => {
+    it("shows the recent project on the index screen", async () => {
       const projectName = path.basename(projectDir);
       await expect(page.getByRole("link", { name: projectName })).toBeVisible();
     });
 
-    test("opens the recent project", async () => {
+    it("opens the recent project", async () => {
       const projectName = path.basename(projectDir);
       await page.getByRole("link", { name: projectName }).click();
 
@@ -131,7 +131,7 @@ test.describe
 
     // ── Opening an existing project ───────────────────────────────────────────
 
-    test("opens existing project data when choosing 'open'", async () => {
+    it("opens existing project data when choosing 'open'", async () => {
       await page.getByRole("button", { name: "Close project" }).click();
       await expect(page.getByRole("heading", { name: "Photo ID" })).toBeVisible();
 
@@ -157,7 +157,7 @@ test.describe
       ).toBeVisible();
     });
 
-    test("overwrites existing project when choosing 'replace'", async () => {
+    it("overwrites existing project when choosing 'replace'", async () => {
       await page.getByRole("button", { name: "Close project" }).click();
       await expect(page.getByRole("heading", { name: "Photo ID" })).toBeVisible();
 
@@ -185,7 +185,7 @@ test.describe
 
     // ── Dragging photos ───────────────────────────────────────────────────────
 
-    test("drags a photo from unassigned to the first matched stack", async () => {
+    it("drags a photo from unassigned to the first matched stack", async () => {
       await drag(
         page.getByTestId("unassigned-section").getByTestId("photo-draggable"),
         page.getByTestId("match-1-left"),
@@ -202,7 +202,7 @@ test.describe
       ).toBeVisible();
     });
 
-    test("drags a photo from the matched stack to discarded", async () => {
+    it("drags a photo from the matched stack to discarded", async () => {
       await drag(
         page.getByTestId("match-1-left").getByTestId("photo-draggable"),
         page.getByTestId("discarded-section"),
@@ -216,7 +216,7 @@ test.describe
       });
     });
 
-    test("drags a photo from discarded back to unassigned", async () => {
+    it("drags a photo from discarded back to unassigned", async () => {
       await drag(
         page.getByTestId("discarded-section").getByTestId("photo-draggable"),
         page.getByTestId("unassigned-section"),
@@ -232,7 +232,7 @@ test.describe
 
     // ── Pagination ────────────────────────────────────────────────────────────
 
-    test("switches to a different page using the page tabs", async () => {
+    it("switches to a different page using the page tabs", async () => {
       // With 56 initial stacks and 8 per page, the second tab is "I-P"
       await expect(page.getByRole("navigation", { name: "Pages" }).getByText("I-P")).toBeVisible();
 
@@ -252,7 +252,7 @@ test.describe
 
     // ── Exporting ─────────────────────────────────────────────────────────────
 
-    test("exports a CSV of the matched data", async () => {
+    it("exports a CSV of the matched data", async () => {
       await page.getByRole("button", { name: "Actions" }).click();
       await page.getByRole("menuitem", { name: "Export CSV" }).click();
 
@@ -267,7 +267,7 @@ test.describe
       expect(content).toContain("match_id,original_file_name");
     });
 
-    test("exports matches with edits", async () => {
+    it("exports matches with edits", async () => {
       await page.getByRole("button", { name: "Actions" }).click();
       await page.getByRole("menuitem").filter({ hasText: "Export Matches" }).click();
 
@@ -277,7 +277,7 @@ test.describe
 
     // ── Recent projects management ────────────────────────────────────────────
 
-    test("removes a project from the recent projects list", async () => {
+    it("removes a project from the recent projects list", async () => {
       await page.getByRole("button", { name: "Close project" }).click();
       await expect(page.getByRole("heading", { name: "Photo ID" })).toBeVisible();
 
