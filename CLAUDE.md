@@ -65,6 +65,7 @@
 - File operations and project persistence happen on the main side (`src/backend/*.ts`). Frontend should call preload helpers and assume I/O is async.
 - State management uses MobX: project data lives in observable models (`src/models/`). Any React component that reads from Project, Collection, or Photo (e.g. via ProjectContext) should be wrapped with `observer()` from `mobx-react-lite` so it re-renders when those observables change.
 - **subscribeIpc pattern**: IPC listeners (e.g. `onLoadProject`, `onSettingsUpdated`, `onOpenSettings`) are implemented in preload via `subscribeIpc`: they return an **unsubscribe function**. The renderer must call that unsubscribe in a `useEffect` cleanup so listeners are removed when the component unmounts; otherwise you get duplicate handlers and setState-on-unmounted warnings:
+
   ```ts
   useEffect(() => {
     const unsub = window.electronAPI.onLoadProject(callback);
