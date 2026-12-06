@@ -123,7 +123,7 @@ export const handleCancelAnalyseMatches = (event: Electron.IpcMainEvent): void =
   cancelAnalyseMatches(event.sender.id);
 };
 
-export const handleGetEncryptionAvailability = (): boolean => isEncryptionAvailable();
+export const handleGetEncryptionAvailability = (): Promise<boolean> => isEncryptionAvailable();
 
 export const registerAnalysisHandlers = (ipcMain: Electron.IpcMain): void => {
   ipcMain.handle(IPC_EVENTS.SAVE_ANALYSIS_PROVIDER, handleSaveAnalysisProvider);

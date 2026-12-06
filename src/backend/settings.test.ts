@@ -7,9 +7,6 @@ vi.mock("electron", () => ({
   app: {
     getPath: vi.fn<() => string>(() => "/mock/userData"),
   },
-  safeStorage: {
-    isEncryptionAvailable: vi.fn<() => boolean>(() => true),
-  },
 }));
 
 const mockExistsSync = vi.fn<(path: string) => boolean>();

@@ -48,12 +48,12 @@ const writeTokenStore = async (store: TokenStore): Promise<void> => {
  * Unsigned dev builds prompt for keychain access on every launch on macOS. Skip safeStorage in dev
  * in dev mode and fall back to plaintext storage.
  */
-const isEncryptionAvailable = (): boolean => {
+const isEncryptionAvailable = async (): Promise<boolean> => {
   if (!app.isPackaged) {
     return false;
   }
 
-  return safeStorage.isEncryptionAvailable();
+  return safeStorage.isAsyncEncryptionAvailable();
 };
 
 /**
@@ -62,16 +62,44 @@ const isEncryptionAvailable = (): boolean => {
  */
 const saveToken = async (providerId: string, token: string): Promise<void> => {
   const store = await readTokenStore();
-  const encrypted = isEncryptionAvailable();
+  const encrypted = await isEncryptionAvailable();
 
   if (encrypted) {
-    const buffer = safeStorage.encryptString(token);
+    const buffer = await safeStorage.encryptStringAsync(token);
     store.tokens[providerId] = { value: buffer.toString("base64"), encrypted: true };
   } else {
     store.tokens[providerId] = { value: token, encrypted: false };
   }
 
   await writeTokenStore(store);
+};
+
+/**
+ * Re-encrypts and saves a token after a key rotation, unless it changed meanwhile. Best effort.
+ */
+const reEncryptToken = async ({
+  providerId,
+  previousValue,
+  token,
+}: {
+  providerId: string;
+  previousValue: string;
+  token: string;
+}): Promise<void> => {
+  try {
+    const buffer = await safeStorage.encryptStringAsync(token);
+    const store = await readTokenStore();
+
+    if (store.tokens[providerId]?.value !== previousValue) {
+      return;
+    }
+
+    store.tokens[providerId] = { value: buffer.toString("base64"), encrypted: true };
+
+    await writeTokenStore(store);
+  } catch (error) {
+    console.error("Failed to re-encrypt token for analysis provider:", providerId, error);
+  }
 };
 
 /**
@@ -89,7 +117,15 @@ const getToken = async (providerId: string): Promise<string | null> => {
   if (entry.encrypted) {
     try {
       const buffer = Buffer.from(entry.value, "base64");
-      return safeStorage.decryptString(buffer);
+
+      // Also decrypts tokens saved with the deprecated synchronous `encryptString`
+      const { result, shouldReEncrypt } = await safeStorage.decryptStringAsync(buffer);
+
+      if (shouldReEncrypt) {
+        await reEncryptToken({ providerId, previousValue: entry.value, token: result });
+      }
+
+      return result;
     } catch (error) {
       console.error("Failed to decrypt token for analysis provider:", providerId, error);
       return null;
