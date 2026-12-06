@@ -12,9 +12,18 @@
     "resolveJsonModule": true,
     "incremental": true,
     "paths": {
-      "@/*": ["./src/*"]
+      "@/*": [
+        "./src/*"
+      ]
     },
-    "types": ["node", "vite/client"]
+    "types": [
+      "node",
+      "vite/client"
+    ]
   },
-  "exclude": ["src/routeTree.gen.ts", "node_modules", "dist"]
+  "exclude": [
+    "src/routeTree.gen.ts",
+    "node_modules",
+    "dist"
+  ]
 }

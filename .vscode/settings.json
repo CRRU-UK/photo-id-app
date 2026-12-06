@@ -1,7 +1,9 @@
 {
   "files.insertFinalNewline": true,
   "editor.defaultFormatter": "biomejs.biome",
-  "editor.rulers": [100],
+  "editor.rulers": [
+    100
+  ],
   "editor.formatOnSave": true,
   "editor.codeActionsOnSave": {
     "source.organizeImports.biome": "explicit",
