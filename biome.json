@@ -25,7 +25,7 @@
     "lineEnding": "lf",
     "lineWidth": 100,
     "bracketSameLine": false,
-    "bracketSpacing": true
+    "bracketSpacing": false
   },
   "linter": {
     "enabled": true,
@@ -75,7 +75,9 @@
   },
   "overrides": [
     {
-      "includes": ["docs/**/*.md"],
+      "includes": [
+        "docs/**/*.md"
+      ],
       "formatter": {
         "enabled": false,
         "indentWidth": 4
