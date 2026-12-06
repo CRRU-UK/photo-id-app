@@ -75,9 +75,7 @@
   },
   "overrides": [
     {
-      "includes": [
-        "docs/**/*.md"
-      ],
+      "includes": ["docs/**/*.md"],
       "formatter": {
         "enabled": false,
         "indentWidth": 4
