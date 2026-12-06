@@ -13,19 +13,28 @@ import type { ForgeConfig } from "@electron-forge/shared-types";
 import { version } from "./package.json";
 import { PROJECT_FILE_EXTENSION } from "./src/constants";
 
-let signingConfig = {};
+type PackagerConfig = NonNullable<ForgeConfig["packagerConfig"]>;
+
+/**
+ * macOS: Developer ID signing and notarization. Entitlements only apply via `optionsForFile`.
+ */
+let signingConfig: Pick<PackagerConfig, "osxSign" | "osxNotarize"> = {};
 
 if (process.env.APPLE_CERTIFICATE) {
+  const keychainProfile = process.env.APPLE_KEYCHAIN_PROFILE;
+
+  if (!keychainProfile) {
+    throw new Error("APPLE_KEYCHAIN_PROFILE must be set when APPLE_CERTIFICATE is set");
+  }
+
   signingConfig = {
     osxSign: {
-      "hardened-runtime": true,
-      "gatekeeper-assess": false,
-      "signature-flags": "library",
-      entitlements: "entitlements.mac.plist",
-      "entitlements-inherit": "entitlements.mac.plist",
+      optionsForFile: () => ({
+        entitlements: path.join(__dirname, "entitlements.mac.plist"),
+      }),
     },
     osxNotarize: {
-      keychainProfile: process.env.APPLE_KEYCHAIN_PROFILE,
+      keychainProfile,
     },
   };
 }

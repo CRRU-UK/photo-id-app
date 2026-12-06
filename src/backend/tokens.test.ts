@@ -170,6 +170,66 @@ describe("tokens", () => {
       const result = await getToken("provider-1");
 
       expect(result).toBe("my-secret-token");
+      expect(mockWriteFile).not.toHaveBeenCalled();
+    });
+
+    it("re-encrypts and saves the token when safeStorage asks for it", async () => {
+      const encryptedValue = Buffer.from("encrypted:my-secret-token").toString("base64");
+      const store = {
+        tokens: { "provider-1": { value: encryptedValue, encrypted: true } },
+      };
+      mockExistsSync.mockReturnValue(true);
+      mockReadFile.mockResolvedValue(JSON.stringify(store));
+      mockDecryptStringAsync.mockResolvedValueOnce({
+        result: "my-secret-token",
+        shouldReEncrypt: true,
+      });
+      mockEncryptStringAsync.mockResolvedValueOnce(Buffer.from("rotated:my-secret-token"));
+
+      const result = await getToken("provider-1");
+
+      const writtenData = JSON.parse(mockWriteFile.mock.calls[0][1]) as TokenStore;
+
+      expect(result).toBe("my-secret-token");
+      expect(writtenData.tokens["provider-1"]).toStrictEqual({
+        value: Buffer.from("rotated:my-secret-token").toString("base64"),
+        encrypted: true,
+      });
+    });
+
+    it("still returns the token when re-encrypting fails", async () => {
+      const encryptedValue = Buffer.from("encrypted:my-secret-token").toString("base64");
+      const store = {
+        tokens: { "provider-1": { value: encryptedValue, encrypted: true } },
+      };
+      mockExistsSync.mockReturnValue(true);
+      mockReadFile.mockResolvedValue(JSON.stringify(store));
+      mockDecryptStringAsync.mockResolvedValueOnce({
+        result: "my-secret-token",
+        shouldReEncrypt: true,
+      });
+      mockEncryptStringAsync.mockRejectedValueOnce(new Error("Encryption failed"));
+
+      await expect(getToken("provider-1")).resolves.toBe("my-secret-token");
+      expect(mockWriteFile).not.toHaveBeenCalled();
+    });
+
+    it("does not re-save a token that was deleted while it was being re-encrypted", async () => {
+      const encryptedValue = Buffer.from("encrypted:my-secret-token").toString("base64");
+      const store = {
+        tokens: { "provider-1": { value: encryptedValue, encrypted: true } },
+      };
+      mockExistsSync.mockReturnValue(true);
+      mockReadFile
+        .mockResolvedValueOnce(JSON.stringify(store))
+        .mockResolvedValueOnce(JSON.stringify({ tokens: {} }));
+      mockDecryptStringAsync.mockResolvedValueOnce({
+        result: "my-secret-token",
+        shouldReEncrypt: true,
+      });
+
+      await expect(getToken("provider-1")).resolves.toBe("my-secret-token");
+      expect(mockWriteFile).not.toHaveBeenCalled();
     });
 
     it("returns a plaintext token without decryption", async () => {

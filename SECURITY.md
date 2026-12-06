@@ -50,18 +50,19 @@ The renderer cannot open arbitrary URLs in the default browser. External link re
 
 ## Token Security
 
-Analysis provider API tokens are encrypted at rest using Electron's asynchronous `safeStorage` API (`encryptStringAsync` / `decryptStringAsync`) and stored in a separate `tokens.json` file in the app user data directory. Tokens saved by earlier app versions with the synchronous `safeStorage` API (deprecated in Electron 45, removed in Electron 46) still decrypt with `decryptStringAsync` so users do not need to re-enter them. Tokens are decrypted only at the moment of an API request and never sent to the renderer. Per-token encryption flags handle edge cases where encryption availability changes between sessions. On machines where secure storage is unavailable, tokens fall back to plaintext storage with a UI warning. Unpackaged development builds skip `safeStorage` and save tokens in plaintext to avoid a macOS Keychain prompt on every launch.
+Analysis provider API tokens are encrypted at rest using Electron's asynchronous `safeStorage` API (`encryptStringAsync` / `decryptStringAsync`) and stored in a separate `tokens.json` file in the app user data directory. Tokens saved by earlier app versions with the synchronous `safeStorage` API (deprecated in Electron 45, removed in Electron 46) still decrypt with `decryptStringAsync` so users do not need to re-enter them. When `decryptStringAsync` reports `shouldReEncrypt` (the OS key was rotated or a stronger key is available), the token is re-encrypted with the current key and saved back so it keeps decrypting if the old key is later retired. This is best effort: if it fails, the request still uses the decrypted token, and the save is skipped if the stored token changed in the meantime (for example, the provider was deleted). Tokens are decrypted only at the moment of an API request and never sent to the renderer. Per-token encryption flags handle edge cases where encryption availability changes between sessions. On machines where secure storage is unavailable, tokens fall back to plaintext storage with a UI warning. Unpackaged development builds skip `safeStorage` and save tokens in plaintext to avoid a macOS Keychain prompt on every launch.
 
 ## macOS Entitlements
 
-`entitlements.mac.plist` declares the OS-level capabilities the app is permitted to use under the macOS hardened runtime. The declared entitlements are kept to a minimum and only for what the app actively requires:
+`entitlements.mac.plist` declares the OS-level capabilities the app is permitted to use under the macOS hardened runtime, which `@electron/osx-sign` enables by default. `forge.config.ts` applies it to the app and every helper and native binary through `osxSign.optionsForFile`, because `@electron/osx-sign` silently ignores top-level entitlement options and would otherwise fall back to its own broader defaults. The declared entitlements are kept to a minimum and only for what the app actively requires:
 
 - `com.apple.security.cs.allow-jit` - Required for Electron's V8 JIT compiler to function under the hardened runtime
-- `com.apple.security.cs.allow-unsigned-executable-memory` - Required for Electron's renderer process memory model
-- `com.apple.security.cs.disable-library-validation` - Required to load `@napi-rs/canvas` native binaries, which are not signed by the same Developer ID as the app
-- `keychain-access-groups` - Binds the `safeStorage` keychain item ACL to the Team ID rather than a specific binary hash, so a user's "Always Allow" keychain permission persists across app updates, as long as the same Developer ID certificate is used
 
-Any future features that requires additional system access (camera, microphone, file access beyond user-selected, etc.) must add the corresponding entitlement to `entitlements.mac.plist` as part of that feature's implementation. The `appBundleId` in `forge.config.ts` must stay in sync with the bundle ID used in the `keychain-access-groups` value.
+`allow-unsigned-executable-memory` and `disable-library-validation` are not needed: V8 only requires `allow-jit`, and `@electron/osx-sign` signs the `@napi-rs/canvas` native binaries with the app's own Developer ID, so library validation passes.
+
+Keychain access for `safeStorage` relies on consistent code signing, as Electron recommends, rather than on an entitlement. macOS records a user's "Always Allow" keychain permission against the app's designated requirement (its bundle ID and Developer ID Team ID), so the permission persists across app updates as long as every release is signed with a Developer ID certificate from the same team and the `appBundleId` in `forge.config.ts` does not change. Changing either makes macOS treat the app as a different app and prompt for keychain access again.
+
+Any future features that requires additional system access (camera, microphone, file access beyond user-selected, etc.) must add the corresponding entitlement to `entitlements.mac.plist` as part of that feature's implementation.
 
 ## Electron Fuses
 

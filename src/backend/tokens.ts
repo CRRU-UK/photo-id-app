@@ -75,6 +75,34 @@ const saveToken = async (providerId: string, token: string): Promise<void> => {
 };
 
 /**
+ * Re-encrypts and saves a token after a key rotation, unless it changed meanwhile. Best effort.
+ */
+const reEncryptToken = async ({
+  providerId,
+  previousValue,
+  token,
+}: {
+  providerId: string;
+  previousValue: string;
+  token: string;
+}): Promise<void> => {
+  try {
+    const buffer = await safeStorage.encryptStringAsync(token);
+    const store = await readTokenStore();
+
+    if (store.tokens[providerId]?.value !== previousValue) {
+      return;
+    }
+
+    store.tokens[providerId] = { value: buffer.toString("base64"), encrypted: true };
+
+    await writeTokenStore(store);
+  } catch (error) {
+    console.error("Failed to re-encrypt token for analysis provider:", providerId, error);
+  }
+};
+
+/**
  * Retrieves and decrypts a token for an analysis provider ID. Returns null if not found or if
  * decryption fails (e.g. OS keychain key has changed).
  */
@@ -90,11 +118,12 @@ const getToken = async (providerId: string): Promise<string | null> => {
     try {
       const buffer = Buffer.from(entry.value, "base64");
 
-      /**
-       * Also decrypts tokens saved by earlier app versions with the deprecated synchronous
-       * `encryptString` so users don't need to re-enter them.
-       */
-      const { result } = await safeStorage.decryptStringAsync(buffer);
+      // Also decrypts tokens saved with the deprecated synchronous `encryptString`
+      const { result, shouldReEncrypt } = await safeStorage.decryptStringAsync(buffer);
+
+      if (shouldReEncrypt) {
+        await reEncryptToken({ providerId, previousValue: entry.value, token: result });
+      }
 
       return result;
     } catch (error) {
