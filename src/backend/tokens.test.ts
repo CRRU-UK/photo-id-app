@@ -22,26 +22,28 @@ const mockApp = {
   isPackaged: true as boolean,
 };
 
-const mockIsEncryptionAvailable = vi.fn<() => boolean>(() => true);
-const mockEncryptString = vi.fn<(text: string) => Buffer>((text: string) =>
-  Buffer.from(`encrypted:${text}`),
+const mockIsAsyncEncryptionAvailable = vi.fn<() => Promise<boolean>>(() => Promise.resolve(true));
+const mockEncryptStringAsync = vi.fn<(text: string) => Promise<Buffer>>((text: string) =>
+  Promise.resolve(Buffer.from(`encrypted:${text}`)),
 );
-const mockDecryptString = vi.fn<(buffer: Buffer) => string>((buffer: Buffer) => {
+const mockDecryptStringAsync = vi.fn<
+  (buffer: Buffer) => Promise<Electron.DecryptStringAsyncReturnValue>
+>((buffer: Buffer) => {
   const str = buffer.toString();
 
   if (str.startsWith("encrypted:")) {
-    return str.slice("encrypted:".length);
+    return Promise.resolve({ result: str.slice("encrypted:".length), shouldReEncrypt: false });
   }
 
-  throw new Error("Decryption failed");
+  return Promise.reject(new Error("Decryption failed"));
 });
 
 vi.mock("electron", () => ({
   app: mockApp,
   safeStorage: {
-    isEncryptionAvailable: () => mockIsEncryptionAvailable(),
-    encryptString: (text: string) => mockEncryptString(text),
-    decryptString: (buffer: Buffer) => mockDecryptString(buffer),
+    isAsyncEncryptionAvailable: () => mockIsAsyncEncryptionAvailable(),
+    encryptStringAsync: (text: string) => mockEncryptStringAsync(text),
+    decryptStringAsync: (buffer: Buffer) => mockDecryptStringAsync(buffer),
   },
 }));
 
@@ -54,27 +56,27 @@ describe("tokens", () => {
     mockApp.isPackaged = true;
 
     mockWriteFile.mockResolvedValue(undefined);
-    mockIsEncryptionAvailable.mockReturnValue(true);
+    mockIsAsyncEncryptionAvailable.mockResolvedValue(true);
   });
 
   describe(isEncryptionAvailable, () => {
-    it("returns true when safeStorage encryption is available", () => {
-      mockIsEncryptionAvailable.mockReturnValue(true);
+    it("returns true when safeStorage encryption is available", async () => {
+      mockIsAsyncEncryptionAvailable.mockResolvedValue(true);
 
-      expect(isEncryptionAvailable()).toBe(true);
+      await expect(isEncryptionAvailable()).resolves.toBe(true);
     });
 
-    it("returns false when safeStorage encryption is not available", () => {
-      mockIsEncryptionAvailable.mockReturnValue(false);
+    it("returns false when safeStorage encryption is not available", async () => {
+      mockIsAsyncEncryptionAvailable.mockResolvedValue(false);
 
-      expect(isEncryptionAvailable()).toBe(false);
+      await expect(isEncryptionAvailable()).resolves.toBe(false);
     });
 
-    it("returns false in dev mode without accessing safeStorage", () => {
+    it("returns false in dev mode without accessing safeStorage", async () => {
       mockApp.isPackaged = false;
 
-      expect(isEncryptionAvailable()).toBe(false);
-      expect(mockIsEncryptionAvailable).not.toHaveBeenCalled();
+      await expect(isEncryptionAvailable()).resolves.toBe(false);
+      expect(mockIsAsyncEncryptionAvailable).not.toHaveBeenCalled();
     });
   });
 
@@ -92,8 +94,16 @@ describe("tokens", () => {
       );
     });
 
+    it("rejects without writing the token when encryption fails", async () => {
+      mockExistsSync.mockReturnValue(false);
+      mockEncryptStringAsync.mockRejectedValueOnce(new Error("Encryption failed"));
+
+      await expect(saveToken("provider-1", "my-secret-token")).rejects.toThrow("Encryption failed");
+      expect(mockWriteFile).not.toHaveBeenCalled();
+    });
+
     it("stores a token as plaintext when encryption is not available", async () => {
-      mockIsEncryptionAvailable.mockReturnValue(false);
+      mockIsAsyncEncryptionAvailable.mockResolvedValue(false);
       mockExistsSync.mockReturnValue(false);
 
       await saveToken("provider-1", "my-secret-token");
@@ -172,7 +182,7 @@ describe("tokens", () => {
       const result = await getToken("provider-1");
 
       expect(result).toBe("plain-token");
-      expect(mockDecryptString).not.toHaveBeenCalled();
+      expect(mockDecryptStringAsync).not.toHaveBeenCalled();
     });
 
     it("returns null for a non-existent provider ID", async () => {

@@ -53,7 +53,7 @@ vi.mock("@/backend/settings", () => ({
 const mockSaveToken = vi.fn<(id: string, token: string) => Promise<void>>();
 const mockGetToken = vi.fn<(id: string) => Promise<string | null>>();
 const mockDeleteToken = vi.fn<(id: string) => Promise<void>>();
-const mockIsEncryptionAvailable = vi.fn<() => boolean>();
+const mockIsEncryptionAvailable = vi.fn<() => Promise<boolean>>();
 
 vi.mock("@/backend/tokens", () => ({
   saveToken: (...args: Parameters<typeof mockSaveToken>) => mockSaveToken(...args),
@@ -348,16 +348,16 @@ describe("analysis IPC handlers", () => {
   });
 
   describe(handleGetEncryptionAvailability, () => {
-    it("returns true when encryption is available", () => {
-      mockIsEncryptionAvailable.mockReturnValue(true);
+    it("returns true when encryption is available", async () => {
+      mockIsEncryptionAvailable.mockResolvedValue(true);
 
-      expect(handleGetEncryptionAvailability()).toBe(true);
+      await expect(handleGetEncryptionAvailability()).resolves.toBe(true);
     });
 
-    it("returns false when encryption is not available", () => {
-      mockIsEncryptionAvailable.mockReturnValue(false);
+    it("returns false when encryption is not available", async () => {
+      mockIsEncryptionAvailable.mockResolvedValue(false);
 
-      expect(handleGetEncryptionAvailability()).toBe(false);
+      await expect(handleGetEncryptionAvailability()).resolves.toBe(false);
     });
   });
 });

@@ -50,7 +50,7 @@ The renderer cannot open arbitrary URLs in the default browser. External link re
 
 ## Token Security
 
-Analysis provider API tokens are encrypted at rest using Electron's `safeStorage` API and stored in a separate `tokens.json` file in the app user data directory. Tokens are decrypted only at the moment of an API request and never sent to the renderer. Per-token encryption flags handle edge cases where encryption availability changes between sessions. On machines where secure storage is unavailable, tokens fall back to plaintext storage with a UI warning.
+Analysis provider API tokens are encrypted at rest using Electron's asynchronous `safeStorage` API (`encryptStringAsync` / `decryptStringAsync`) and stored in a separate `tokens.json` file in the app user data directory. Tokens saved by earlier app versions with the synchronous `safeStorage` API (deprecated in Electron 45, removed in Electron 46) still decrypt with `decryptStringAsync` so users do not need to re-enter them. Tokens are decrypted only at the moment of an API request and never sent to the renderer. Per-token encryption flags handle edge cases where encryption availability changes between sessions. On machines where secure storage is unavailable, tokens fall back to plaintext storage with a UI warning. Unpackaged development builds skip `safeStorage` and save tokens in plaintext to avoid a macOS Keychain prompt on every launch.
 
 ## macOS Entitlements
 

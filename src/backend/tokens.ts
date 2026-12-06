@@ -48,12 +48,12 @@ const writeTokenStore = async (store: TokenStore): Promise<void> => {
  * Unsigned dev builds prompt for keychain access on every launch on macOS. Skip safeStorage in dev
  * in dev mode and fall back to plaintext storage.
  */
-const isEncryptionAvailable = (): boolean => {
+const isEncryptionAvailable = async (): Promise<boolean> => {
   if (!app.isPackaged) {
     return false;
   }
 
-  return safeStorage.isEncryptionAvailable();
+  return safeStorage.isAsyncEncryptionAvailable();
 };
 
 /**
@@ -62,10 +62,10 @@ const isEncryptionAvailable = (): boolean => {
  */
 const saveToken = async (providerId: string, token: string): Promise<void> => {
   const store = await readTokenStore();
-  const encrypted = isEncryptionAvailable();
+  const encrypted = await isEncryptionAvailable();
 
   if (encrypted) {
-    const buffer = safeStorage.encryptString(token);
+    const buffer = await safeStorage.encryptStringAsync(token);
     store.tokens[providerId] = { value: buffer.toString("base64"), encrypted: true };
   } else {
     store.tokens[providerId] = { value: token, encrypted: false };
@@ -89,7 +89,14 @@ const getToken = async (providerId: string): Promise<string | null> => {
   if (entry.encrypted) {
     try {
       const buffer = Buffer.from(entry.value, "base64");
-      return safeStorage.decryptString(buffer);
+
+      /**
+       * Also decrypts tokens saved by earlier app versions with the deprecated synchronous
+       * `encryptString` so users don't need to re-enter them.
+       */
+      const { result } = await safeStorage.decryptStringAsync(buffer);
+
+      return result;
     } catch (error) {
       console.error("Failed to decrypt token for analysis provider:", providerId, error);
       return null;

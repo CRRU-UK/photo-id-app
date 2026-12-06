@@ -81,7 +81,8 @@
   "overrides": [
     {
       "includes": [
-        "docs/**/*.md"
+        "docs/**/*.md",
+        ".changeset/**/*.md"
       ],
       "formatter": {
         "enabled": false,
