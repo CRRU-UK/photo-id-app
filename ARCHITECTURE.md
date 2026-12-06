@@ -97,7 +97,7 @@ Technical information, specifications, requirements, and user journeys.
   - **AnalysisContext** - In-flight analysis state (in progress, results, errors, input label) and handlers (`handleAnalyseMatches`, `handleClose`). Wraps both the project and edit routes. Consumed by Stack and ImageEditor (Analyse actions) and AnalysisMatchOverlay (loading/results/errors). Provider selection itself is held in SettingsContext.
 - `docs/` - User and technical documentation
 - Tests: `*.test.ts` files co-located with source files
-- Configuration: `tsconfig.json`, `vite.*.mts`, `forge.config.ts`, `vitest.config.ts`
+- Configuration: `tsconfig.json`, `vite.*.mts`, `forge.config.ts`, `vitest.config.mts`
 
 ## Specifications
 

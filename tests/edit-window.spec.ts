@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { type ElectronApplication, expect, type Page, test } from "@playwright/test";
+import { type ElectronApplication, expect, test as it, type Page } from "@playwright/test";
 import { _electron as electron } from "playwright";
 
 import { EXISTING_DATA_RESPONSE } from "../src/constants";
@@ -16,9 +16,9 @@ let mainPage: Page;
 let projectDir: string;
 let userDataDir: string;
 
-test.describe
+it.describe
   .serial("Edit window", () => {
-    test.beforeAll(async () => {
+    it.beforeAll(async () => {
       projectDir = await fs.promises.mkdtemp(path.join(os.tmpdir(), "photo-id-e2e-"));
       userDataDir = await fs.promises.mkdtemp(path.join(os.tmpdir(), "photo-id-e2e-userdata-"));
 
@@ -53,7 +53,7 @@ test.describe
       await mainPage.waitForLoadState("domcontentloaded");
     });
 
-    test.afterAll(async () => {
+    it.afterAll(async () => {
       if (process.platform === "linux") {
         try {
           const pid = app?.process()?.pid;
@@ -71,7 +71,7 @@ test.describe
       await fs.promises.rm(userDataDir, { recursive: true, force: true });
     });
 
-    test("opens the edit window and loads the photo successfully", async () => {
+    it("opens the edit window and loads the photo successfully", async () => {
       await mainPage.getByRole("button", { name: "Start New Project" }).click();
       await expect(mainPage.getByTestId("project-page")).toBeVisible({ timeout: 30_000 });
 

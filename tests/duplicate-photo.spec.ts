@@ -1,7 +1,13 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { type ElectronApplication, expect, type Locator, type Page, test } from "@playwright/test";
+import {
+  type ElectronApplication,
+  expect,
+  test as it,
+  type Locator,
+  type Page,
+} from "@playwright/test";
 import { _electron as electron } from "playwright";
 
 import {
@@ -60,9 +66,9 @@ const showPhoto = async (section: Locator, fileName: string): Promise<void> => {
 
 const fileExists = (...parts: string[]): boolean => fs.existsSync(path.join(projectDir, ...parts));
 
-test.describe
+it.describe
   .serial("Photo duplication", () => {
-    test.beforeAll(async () => {
+    it.beforeAll(async () => {
       projectDir = await fs.promises.mkdtemp(path.join(os.tmpdir(), "photo-id-e2e-"));
       userDataDir = await fs.promises.mkdtemp(path.join(os.tmpdir(), "photo-id-e2e-userdata-"));
 
@@ -104,7 +110,7 @@ test.describe
       await expect(page.getByTestId("project-page")).toBeVisible({ timeout: 30_000 });
     });
 
-    test.afterAll(async () => {
+    it.afterAll(async () => {
       if (process.platform === "linux") {
         try {
           /**
@@ -128,7 +134,7 @@ test.describe
       await fs.promises.rm(userDataDir, { recursive: true, force: true });
     });
 
-    test("duplicates a CRRU photo into a matched stack, leaving the original in place", async () => {
+    it("duplicates a CRRU photo into a matched stack, leaving the original in place", async () => {
       const unassigned = page.getByTestId("unassigned-section");
       await showPhoto(unassigned, CRRU_PHOTO);
 
@@ -152,7 +158,7 @@ test.describe
       await expect(unassigned.getByRole("img", { name: CRRU_PHOTO })).toBeVisible();
     });
 
-    test("continues from the highest counter already on disk", async () => {
+    it("continues from the highest counter already on disk", async () => {
       const unassigned = page.getByTestId("unassigned-section");
       await showPhoto(unassigned, CRRU_PHOTO);
 
@@ -167,7 +173,7 @@ test.describe
       expect(fileExists("20240708_1422_ABC.jpg")).toBe(true);
     });
 
-    test("shows an error and writes nothing once the CRRU counter is exhausted", async () => {
+    it("shows an error and writes nothing once the CRRU counter is exhausted", async () => {
       // Placed on disk only: the counter is scanned from the directory, not the project data
       await fs.promises.copyFile(
         path.join(projectDir, CRRU_PHOTO),
@@ -193,7 +199,7 @@ test.describe
       ).not.toBeVisible();
     });
 
-    test("duplicates a non-CRRU photo with a numbered suffix", async () => {
+    it("duplicates a non-CRRU photo with a numbered suffix", async () => {
       const unassigned = page.getByTestId("unassigned-section");
       await showPhoto(unassigned, PLAIN_PHOTO);
 
@@ -210,7 +216,7 @@ test.describe
     });
 
     // Into the stack whose duplicate failed above, so this also covers recovery from that failure
-    test("moves a photo normally without the copy modifier", async () => {
+    it("moves a photo normally without the copy modifier", async () => {
       const unassigned = page.getByTestId("unassigned-section");
       await showPhoto(unassigned, PLAIN_PHOTO);
 
