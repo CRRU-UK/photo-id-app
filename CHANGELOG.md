@@ -1,5 +1,12 @@
 # photo-id
 
+## 1.2.3
+
+### Patch Changes
+
+- 10b406f: Fix macOS signing so builds only declare the entitlements the app needs
+- 10b406f: Use Electron's asynchronous secure storage API for analysis provider tokens
+
 ## 1.2.2
 
 ### Patch Changes
